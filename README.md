@@ -2,7 +2,7 @@
 
 The words that are easy to mix up, and the editor, are now in [mmichelli/penpal](https://github.com/mmichelli/penpal).
 
-- [Words that are easy to mix up](https://mmichelli.github.io/penpal/)
-- [The editor](https://mmichelli.github.io/penpal/write/)
+- [Words that are easy to mix up](https://penpal.michelli.no/)
+- [The editor](https://penpal.michelli.no/write/)
 
-This repo only sends old links on to the new address.
+This repo sends old links on to the new address, and lets people take their texts along.

@@ -1,14 +1,66 @@
 <!DOCTYPE html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>This page has moved</title>
-<link rel="canonical" href="https://mmichelli.github.io/penpal/">
+<title>Penpal has a new address</title>
+<link rel="canonical" href="https://penpal.michelli.no/">
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0; background: light-dark(#FBDDE3, #241720); color: light-dark(#33202B, #FCEBEF); font: 20px/1.6 system-ui, sans-serif; }
+main { max-width: 30em; margin: 15vh auto; padding: 0 24px; }
+h1 { font-size: 32px; line-height: 1.2; }
+button { font: 600 20px/1.2 system-ui, sans-serif; padding: 16px 24px; border: 0; border-radius: 12px; background: light-dark(#1F5FAC, #8CB9F2); color: light-dark(#FFFFFF, #241720); cursor: pointer; }
+a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+<h1>Penpal has a new address</h1>
+<p><b>penpal.michelli.no</b></p>
+<div id="texts" hidden>
+<p id="says">Your texts are still here. Take them with you: they go straight from this page to the new one, in your own browser.</p>
+<p><button id="take">Take my texts with me</button></p>
+</div>
+<p><a id="go" href="https://penpal.michelli.no/">Go to the new address</a></p>
+</main>
 <script>
-// The same place on the new address, with whatever came after it.
-location.replace('/penpal/' + location.pathname.replace(/^\/easy-to-mix-up\/?/, '') + location.search + location.hash);
+const NEW = 'https://penpal.michelli.no';
+const at = id => document.getElementById(id);
+const to = `${NEW}/${location.pathname.replace(/^\/easy-to-mix-up\/?/, '')}${location.search}${location.hash}`;
+at('go').href = to;
+const local = Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith('write.')));
+const some = Object.entries(local).some(([key, value]) => key.startsWith('write.text.') && value.trim());
+
+const answered = ask => new Promise((yes, no) => { ask.onsuccess = () => yes(ask.result); ask.onerror = () => no(ask.error); });
+async function versions() {
+  const ask = indexedDB.open('write', 1);
+  // There were none: then none are made here.
+  ask.onupgradeneeded = () => ask.transaction.abort();
+  const change = (await answered(ask)).transaction(['now', 'old']);
+  const [now, old] = await Promise.all(['now', 'old'].map(name => answered(change.objectStore(name).getAll())));
+  return { now, old };
+}
+
+if (!some || localStorage.getItem('moved')) location.replace(to);
+else {
+  at('texts').hidden = false;
+  const older = versions().catch(() => ({ now: [], old: [] }));
+  at('take').onclick = () => {
+    const page = open(`${NEW}/bring.html`);
+    if (!page) at('says').textContent = 'This browser didn’t let the new page open. Allow it, and press once more.';
+  };
+  addEventListener('message', async event => {
+    if (event.origin !== NEW) return;
+    if (event.data === 'ready') event.source.postMessage({ local, ...await older }, NEW);
+    if (event.data === 'done') {
+      localStorage.setItem('moved', 'yes');
+      at('says').textContent = 'Done. Your texts are at the new address now.';
+      at('take').remove();
+    }
+    if (event.data === 'failed') at('says').textContent = 'There was no room at the new address. Your texts are still here.';
+  });
+}
 </script>
-<style>body { font: 20px/1.6 system-ui, sans-serif; max-width: 32em; margin: 15vh auto; padding: 0 24px; color-scheme: light dark; }</style>
-<h1>This page has moved</h1>
-<p>Go to <a href="https://mmichelli.github.io/penpal/">words that are easy to mix up</a>, or <a href="https://mmichelli.github.io/penpal/write/">the editor</a>. Your texts are there too.</p>
+</body>
 </html>
